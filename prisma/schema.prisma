@@ -1,0 +1,75 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          Int       @id @default(autoincrement())
+  email       String    @unique
+  password    String
+  name        String
+  role        String    @default("USER") // "user" or "admin"
+  accessToken String?
+  bookings    Booking[]
+
+  createdAt DateTime @default(now())
+}
+
+model Venue {
+  id        Int       @id @default(autoincrement())
+  name      String
+  location  String
+  imageUrl  String    @db.LongText()
+  services  Service[]
+  createdAt DateTime  @default(now())
+}
+
+model Service {
+  id          Int       @id @default(autoincrement())
+  name        String
+  imageUrl    String    @db.LongText()
+  description String?
+  price       Float
+  duration    Int // in minutes
+  venueId     Int
+  venue       Venue     @relation(fields: [venueId], references: [id])
+  bookings    Booking[]
+  createdAt   DateTime  @default(now())
+}
+
+model Booking {
+  id         Int           @id @default(autoincrement())
+  userId     Int
+  serviceId  Int
+  startTime  DateTime
+  endTime    DateTime
+  notes      String?
+  totalPrice Float
+  status     BookingStatus @default(PENDING)
+  createdAt  DateTime      @default(now())
+
+  user    User    @relation(fields: [userId], references: [id])
+  service Service @relation(fields: [serviceId], references: [id])
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum Role {
+  USER
+  ADMIN
+}
